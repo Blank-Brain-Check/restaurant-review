@@ -106,7 +106,6 @@ const restaurantLogo = document.getElementById("restaurantLogo");
 const ratingText = document.getElementById("ratingText");
 const continueRating = document.getElementById("continueRating");
 const reviewOptions = document.getElementById("reviewOptions");
-const copyReview = document.getElementById("copyReview");
 const googleReview = document.getElementById("googleReview");
 const startOver = document.getElementById("startOver");
 const status = document.getElementById("status");
@@ -186,30 +185,63 @@ function generateReviews() {
   });
 }
 
-copyReview.addEventListener("click", async () => {
-  if (!selectedReview) return;
 
-  try {
-    await navigator.clipboard.writeText(selectedReview);
-    status.textContent = "Review copied. You can now paste it into Google.";
-  } catch {
-    status.textContent = "Please copy the review manually.";
-  }
-});
-
+// Copy the selected review and open Google
 googleReview.addEventListener("click", async () => {
   if (!selectedReview) return;
 
-  // Open Google directly during the button click to avoid popup blockers.
-  // A normal website cannot insert text into Google's review field, so we
-  // copy the text first and ask the customer to paste it on the Google page.
-  window.open(RESTAURANT.googleReviewUrl, "_blank", "noopener,noreferrer");
+  status.textContent = "Preparing your review...";
 
-  const copied = await copyTextToClipboard(selectedReview);
-  status.textContent = copied
-    ? "Review copied! On Google, tap the review box, choose Paste, and submit your review."
-    : "Google opened, but automatic copying was blocked. Use the Copy Review button, then paste it into Google.";
+  // Open the Google tab immediately to avoid popup blocking
+  const googleTab = window.open("about:blank", "_blank");
+
+  if (!googleTab) {
+    status.textContent =
+      "Please allow pop-ups for this website and try again.";
+    return;
+  }
+
+  try {
+    // First try the modern clipboard API
+    try {
+      await navigator.clipboard.writeText(selectedReview);
+    } catch (clipboardError) {
+      // Fallback for browsers where Clipboard API fails
+      const textArea = document.createElement("textarea");
+
+      textArea.value = selectedReview;
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      textArea.style.left = "-9999px";
+
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      const copied = document.execCommand("copy");
+      textArea.remove();
+
+      if (!copied) {
+        throw new Error("Clipboard copy failed");
+      }
+    }
+
+    // Copy successful: navigate the already-opened tab
+    googleTab.location.href = RESTAURANT.googleReviewUrl;
+
+    status.textContent =
+      "Review copied! Paste it into Google to share your experience.";
+
+  } catch (error) {
+    googleTab.close();
+
+    status.textContent =
+      "Could not copy automatically. Please use the Copy Review option.";
+    
+    console.error("Clipboard error:", error);
+  }
 });
+
 
 async function copyTextToClipboard(text) {
   // Preferred method. Clipboard API normally requires HTTPS (or localhost).
