@@ -25,7 +25,7 @@ https://www.google.com/maps
 
 with the restaurant's actual Google Maps review URL.
 
-The website copies the customer's selected review and opens Google Maps. The customer then pastes/edits the review and submits it themselves.
+The “Copy & Review on Google” button attempts to copy the selected review and opens the configured Google Maps URL. The customer must paste/edit the review and submit it themselves. A website cannot automatically paste into Google Maps' review field.
 
 ## Deploy for free
 
@@ -40,3 +40,8 @@ Once the site has a public URL, create a QR code pointing to that URL and print 
 ## Important
 
 The customer chooses their own star rating. The experience buttons are used to tailor the review suggestions; they do not force a particular Google rating.
+
+
+Combined button behavior
+------------------------
+The "Copy Review & Open Google" button copies the selected review and opens the configured Google review URL. The customer must paste the copied text into Google and submit it. A website cannot directly populate Google Maps' review field. Clipboard access works best when the site is hosted over HTTPS.

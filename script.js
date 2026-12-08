@@ -197,10 +197,50 @@ copyReview.addEventListener("click", async () => {
   }
 });
 
-googleReview.addEventListener("click", () => {
+googleReview.addEventListener("click", async () => {
   if (!selectedReview) return;
+
+  // Open Google directly during the button click to avoid popup blockers.
+  // A normal website cannot insert text into Google's review field, so we
+  // copy the text first and ask the customer to paste it on the Google page.
   window.open(RESTAURANT.googleReviewUrl, "_blank", "noopener,noreferrer");
+
+  const copied = await copyTextToClipboard(selectedReview);
+  status.textContent = copied
+    ? "Review copied! On Google, tap the review box, choose Paste, and submit your review."
+    : "Google opened, but automatic copying was blocked. Use the Copy Review button, then paste it into Google.";
 });
+
+async function copyTextToClipboard(text) {
+  // Preferred method. Clipboard API normally requires HTTPS (or localhost).
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (error) {
+    // Continue to the compatibility fallback below.
+  }
+
+  // Fallback for browsers that support the legacy copy command.
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch (error) {
+    copied = false;
+  }
+
+  textarea.remove();
+  return copied;
+}
 
 startOver.addEventListener("click", () => {
   selectedExperience = null;
